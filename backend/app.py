@@ -80,20 +80,21 @@ def update_student(student_id):
         return jsonify({"error": "mark must be an integer between 0 and 100"}), 404
 
     try:
-        # db.update_student returns None when the id does not exist, and keeps any
-        # field we pass as None/"" unchanged.
+        # First fetch the student; if it does not exist, return 404.
+        if db.get_student_by_id(student_id) is None:
+            return jsonify({"error": "Student not found"}), 404
+
+        # It exists, so update it. db.update_student keeps any field we pass
+        # as None/"" unchanged.
         updated = db.update_student(
             student_id,
             name=student_data.get("name"),
             course=student_data.get("course"),
             mark=mark,
         )
+        return jsonify(updated), 200
     except Exception:
         return jsonify({"error": "Could not update student"}), 404
-
-    if updated is None:
-        return jsonify({"error": "Student not found"}), 404
-    return jsonify(updated), 200
 
 
 @app.route("/students/<int:student_id>", methods=["DELETE"])
@@ -103,13 +104,14 @@ def delete_student(student_id):
     return: The deleted student
     """
     try:
+        # First fetch the student; if it does not exist, return 404.
+        if db.get_student_by_id(student_id) is None:
+            return jsonify({"error": "Student not found"}), 404
+
         deleted = db.delete_student(student_id)
+        return jsonify(deleted), 200
     except Exception:
         return jsonify({"error": "Could not delete student"}), 404
-
-    if deleted is None:
-        return jsonify({"error": "Student not found"}), 404
-    return jsonify(deleted), 200
 
 
 @app.route("/stats")
