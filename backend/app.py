@@ -18,8 +18,12 @@ def get_students():
     Route to fetch all students from the database
     return: Array of student objects
     """
-    students = db.get_all_students()
-    return jsonify(students), 200
+    try:
+        students = db.get_all_students()
+        return jsonify(students), 200
+    except Exception:
+        # Spec: all errors return 404 (e.g. database unavailable)
+        return jsonify({"error": "Could not fetch students"}), 404
 
 
 @app.route("/students", methods=["POST"])
@@ -41,19 +45,23 @@ def create_student():
     course = student_data.get("course")
     mark = student_data.get("mark")
 
-    # name and course are required.
-    if not name or not course:
-        return jsonify({"error": "name and course are required"}), 404
+    # name and course are required, and must be strings.
+    if not isinstance(name, str) or not name.strip():
+        return jsonify({"error": "name is required and must be a string"}), 404
+    if not isinstance(course, str) or not course.strip():
+        return jsonify({"error": "course is required and must be a string"}), 404
 
     # mark is optional. If omitted we store None (NULL) rather than guessing a
     # value, so it is excluded from the /stats averages. If provided, it must be
     # a valid mark (integer 0-100). See EDGE_CASE.md.
-    if mark is not None:
-        if not _is_valid_mark(mark):
-            return jsonify({"error": "mark must be an integer between 0 and 100"}), 404
+    if mark is not None and not _is_valid_mark(mark):
+        return jsonify({"error": "mark must be an integer between 0 and 100"}), 404
 
-    new_student = db.insert_student(name, course, mark)
-    return jsonify(new_student), 200
+    try:
+        new_student = db.insert_student(name, course, mark)
+        return jsonify(new_student), 200
+    except Exception:
+        return jsonify({"error": "Could not create student"}), 404
 
 
 @app.route("/students/<int:student_id>", methods=["PUT"])
@@ -71,14 +79,18 @@ def update_student(student_id):
     if mark is not None and not _is_valid_mark(mark):
         return jsonify({"error": "mark must be an integer between 0 and 100"}), 404
 
-    # db.update_student returns None when the id does not exist, and keeps any
-    # field we pass as None/"" unchanged.
-    updated = db.update_student(
-        student_id,
-        name=student_data.get("name"),
-        course=student_data.get("course"),
-        mark=mark,
-    )
+    try:
+        # db.update_student returns None when the id does not exist, and keeps any
+        # field we pass as None/"" unchanged.
+        updated = db.update_student(
+            student_id,
+            name=student_data.get("name"),
+            course=student_data.get("course"),
+            mark=mark,
+        )
+    except Exception:
+        return jsonify({"error": "Could not update student"}), 404
+
     if updated is None:
         return jsonify({"error": "Student not found"}), 404
     return jsonify(updated), 200
@@ -90,7 +102,11 @@ def delete_student(student_id):
     Route to delete student by id
     return: The deleted student
     """
-    deleted = db.delete_student(student_id)
+    try:
+        deleted = db.delete_student(student_id)
+    except Exception:
+        return jsonify({"error": "Could not delete student"}), 404
+
     if deleted is None:
         return jsonify({"error": "Student not found"}), 404
     return jsonify(deleted), 200
@@ -102,7 +118,11 @@ def get_stats():
     Route to show the stats of all student marks
     return: An object with the stats (count, average, min, max)
     """
-    students = db.get_all_students()
+    try:
+        students = db.get_all_students()
+    except Exception:
+        return jsonify({"error": "Could not compute stats"}), 404
+
     # Only count real integer marks; students created without a mark (None) are
     # excluded so they do not distort the average/min/max.
     marks = [s["mark"] for s in students if isinstance(s["mark"], int)]
