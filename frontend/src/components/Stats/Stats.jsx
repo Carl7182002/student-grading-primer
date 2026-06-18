@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react'
 import { getStats } from '../../api';
 import S from './styles.module.css'
 
-export default function Stats() {
+export default function Stats({ refreshKey }) {
   const [stats, setStats] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
@@ -22,7 +22,7 @@ export default function Stats() {
         if (!cancelled) setLoading(false)
       })
     return () => { cancelled = true }
-  }, [])
+  }, [refreshKey])
 
   if (loading) return <p className={S.statsLoading}>Loading stats…</p>
   if (error) return <p className={S.statsError} role="alert">Stats: {error}</p>

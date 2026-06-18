@@ -58,7 +58,7 @@ def create_student():
         return jsonify({"error": "mark must be an integer between 0 and 100"}), 404
 
     try:
-        new_student = db.insert_student(name, course, mark)
+        new_student = db.insert_student(name.strip(), course.strip(), mark)
         return jsonify(new_student), 200
     except Exception:
         return jsonify({"error": "Could not create student"}), 404
@@ -75,7 +75,14 @@ def update_student(student_id):
     """
     student_data = request.get_json(silent=True) or {}
 
+    name = student_data.get("name")
+    course = student_data.get("course")
     mark = student_data.get("mark")
+
+    if name is not None and (not isinstance(name, str) or not name.strip()):
+        return jsonify({"error": "name must be a non-empty string"}), 404
+    if course is not None and (not isinstance(course, str) or not course.strip()):
+        return jsonify({"error": "course must be a non-empty string"}), 404
     if mark is not None and not _is_valid_mark(mark):
         return jsonify({"error": "mark must be an integer between 0 and 100"}), 404
 
@@ -88,8 +95,8 @@ def update_student(student_id):
         # as None/"" unchanged.
         updated = db.update_student(
             student_id,
-            name=student_data.get("name"),
-            course=student_data.get("course"),
+            name=name.strip() if isinstance(name, str) else None,
+            course=course.strip() if isinstance(course, str) else None,
             mark=mark,
         )
         return jsonify(updated), 200
