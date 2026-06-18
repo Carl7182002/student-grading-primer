@@ -1,2 +1,6 @@
 no-commit/
 node_modules/
+
+# Environment variables / secrets (matches .env in any directory)
+.env
+*.env

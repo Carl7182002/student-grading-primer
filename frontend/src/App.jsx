@@ -4,12 +4,14 @@ import StudentForm from './components/StudentForm'
 import StudentTable from './components/StudentTable'
 import EditStudentModal from './components/EditStudentModal'
 import './App.css'
+import Stats from './components/Stats'
 
 export default function App() {
   const [students, setStudents] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
   const [editing, setEditing] = useState(null)
+  const [statsVersion, setStatsVersion] = useState(0)
 
   const load = async () => {
     setLoading(true)
@@ -33,6 +35,7 @@ export default function App() {
     try {
       const created = await createStudent(student)
       setStudents((prev) => [...prev, created])
+      setStatsVersion((prev) => prev + 1)
     } catch (e) {
       setError(e.message)
     }
@@ -44,6 +47,7 @@ export default function App() {
       const updated = await updateStudent(id, student)
       setStudents((prev) => prev.map((s) => (s.id === id ? updated : s)))
       setEditing(null)
+      setStatsVersion((prev) => prev + 1)
     } catch (e) {
       setError(e.message)
     }
@@ -55,6 +59,7 @@ export default function App() {
       await deleteStudent(id)
       setStudents((prev) => prev.filter((s) => s.id !== id))
       if (editing?.id === id) setEditing(null)
+      setStatsVersion((prev) => prev + 1)
     } catch (e) {
       setError(e.message)
     }
@@ -68,8 +73,9 @@ export default function App() {
       </header>
 
       <main className="main">
+        <Stats refreshKey={statsVersion} />
         <section className="card form-card">
-          <h2>Add tutor</h2>
+          <h2>Add a 3900 student</h2>
           <StudentForm onSubmit={handleCreate} />
         </section>
 
@@ -80,7 +86,7 @@ export default function App() {
         )}
 
         <section className="card table-card">
-          <h2>Tutors</h2>
+          <h2>Student table</h2>
           {loading ? (
             <p className="loading">Loading…</p>
           ) : (
